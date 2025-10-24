@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Synapse – Clima & Sentimentos</title>
+<meta name="theme-color" content="#0b1220" />
+<style>
+  :root{
+    --bg:#0b1220; --bg-2:#0d1426; --bg-3:#0f1830;
+    --text:#e6eaf2; --muted:#9aa3b2;
+    --primary:#7c9cf5; --primary-2:#4b7bf7; --accent:#a78bfa;
+    --card-border:rgba(255,255,255,.06);
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans";
+    background: radial-gradient(1200px 600px at 100% -20%, rgba(124,156,245,.18), transparent 60%),
+                radial-gradient(800px 600px at -20% 120%, rgba(167,139,250,.18), transparent 60%),
+                var(--bg);
+    letter-spacing:.2px;
+  }
+  header{ position:sticky; top:0; z-index:20; background: linear-gradient(180deg, rgba(15,24,48,.9), rgba(15,24,48,.65)); backdrop-filter: blur(10px); border-bottom:1px solid var(--card-border) }
+  .nav{ display:flex; align-items:center; justify-content:space-between; padding:14px 18px }
+  .brand{display:flex; align-items:center; gap:12px; font-weight:700}
+  .logo{ width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background: conic-gradient(from 120deg, var(--primary), var(--accent), var(--primary)); box-shadow: 0 6px 18px rgba(124,156,245,.35), inset 0 0 30px rgba(255,255,255,.08) }
+  .pill{ display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; background: rgba(124,156,245,.14); border:1px solid rgba(124,156,245,.28); font-size:12px; color:#cfe0ff }
+
+  .hero{ position:relative; overflow:hidden; padding:56px 18px 28px }
+  .hero-grid{ display:grid; gap:18px; align-items:center; grid-template-columns: 1fr; max-width:1100px; margin:0 auto }
+  @media(min-width:980px){ .hero-grid{ grid-template-columns: 1.4fr .9fr } }
+  .h-title{ font-size: clamp(28px, 5vw, 46px); line-height:1.1; margin:8px 0 8px; font-weight:800 }
+  .h-sub{ color:var(--muted); font-size: clamp(14px, 2.2vw, 18px); margin:0 0 14px }
+  .btn{ padding:14px 18px; border:none; border-radius:12px; cursor:pointer; color:#fff; font-weight:700; letter-spacing:.2px; background: linear-gradient(180deg, var(--primary-2), #335ed8); box-shadow: 0 10px 22px rgba(75,123,247,.28), inset 0 -6px 16px rgba(255,255,255,.08); transition: transform .06s ease, box-shadow .2s ease, opacity .2s ease }
+  .btn:hover{ transform: translateY(-1px); box-shadow: 0 14px 26px rgba(75,123,247,.35), inset 0 -6px 16px rgba(255,255,255,.1) }
+
+  .feature{ display:flex; gap:12px; align-items:flex-start; margin:10px 0 }
+  .badge{ min-width:28px; height:28px; border-radius:8px; display:grid; place-items:center; background: rgba(255,255,255,.06); border:1px solid var(--card-border); color:#cfe0ff; font-size:13px; font-weight:700 }
+  .preview{ border:1px solid var(--card-border); border-radius: var(--radius); box-shadow: var(--shadow); background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); min-height:280px; position:relative; overflow:hidden }
+  .preview::before{ content:""; position:absolute; inset:-40%; background: radial-gradient(600px 350px at 60% 10%, rgba(124,156,245,.18), transparent 60%), radial-gradient(400px 260px at 10% 80%, rgba(167,139,250,.18), transparent 60%); filter: blur(6px) }
+  .preview-minichat{ position:relative; padding:14px; display:grid; gap:10px }
+  .mini-bubble{ max-width:75%; padding:10px 12px; border-radius:14px; line-height:1.45; font-size:14px; border:1px solid var(--card-border); background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03)); box-shadow: 0 6px 16px rgba(0,0,0,.25); animation: floatIn .35s ease both }
+  .mini-right{ justify-self:end; background: linear-gradient(180deg, rgba(124,156,245,.26), rgba(75,123,247,.22)); border-color: rgba(124,156,245,.45) }
+  @keyframes floatIn{ from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)} }
+
+  main{ padding:18px; display:grid; gap:18px; grid-template-columns:1fr }
+  @media (min-width: 980px){ main{ grid-template-columns: minmax(0,2fr) minmax(300px,1fr) } }
+  .card{ background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); border:1px solid var(--card-border); border-radius: var(--radius); box-shadow: var(--shadow); overflow:hidden; opacity:0; transform: translateY(8px); transition: .35s ease }
+  .card.show{ opacity:1; transform:none }
+
+  .chat{ height:70vh; overflow-y:auto; padding:14px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent }
+  .chat::-webkit-scrollbar{height:12px;width:8px}
+  .chat::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:8px}
+  .row{display:flex; gap:10px; margin:10px 0; animation: fadeIn .18s ease}
+  .row.bot{justify-content:flex-start}
+  .row.user{justify-content:flex-end}
+  .bubble{ max-width:82%; padding:12px 14px; border-radius:16px; box-shadow: 0 6px 16px rgba(0,0,0,.25); white-space: pre-wrap; line-height:1.45; border:1px solid var(--card-border) }
+  .bot .bubble{ background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)) }
+  .user .bubble{ background: linear-gradient(180deg, rgba(124,156,245,.26), rgba(75,123,247,.22)); border:1px solid rgba(124,156,245,.45) }
+
+  .composer{ display:flex; gap:10px; padding:12px; border-top:1px solid var(--card-border); background: rgba(255,255,255,.02) }
+  .composer input{ flex:1; padding:14px 14px; background: var(--bg-3); color:var(--text); border:1px solid var(--card-border); border-radius:12px; outline:none; transition: border .2s, box-shadow .2s }
+  .composer input:focus{ border-color: rgba(124,156,245,.55); box-shadow: 0 0 0 4px rgba(124,156,245,.12) }
+  .btn:disabled{ opacity:.6; cursor:not-allowed }
+
+  aside{ padding:14px }
+  aside h2{ font-size:14px; font-weight:700; margin:6px 0 8px; color:#d8def0; letter-spacing:.3px }
+  .kvs{font-size:14px; color:var(--text); display:grid; gap:6px}
+  .muted{color:var(--muted); font-size:12px}
+  .box{ background: rgba(255,255,255,.03); border:1px solid var(--card-border); border-radius:14px; padding:12px; font-size:13px; min-height:80px }
+  .actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px }
+  .btn-outline{ background: rgba(255,255,255,.04); border:1px solid var(--card-border); color:#e9edfb; padding:9px 12px; border-radius:10px; cursor:pointer; transition: border .2s, background .2s, transform .06s }
+  .btn-outline:hover{ border-color:rgba(124,156,245,.45); background: rgba(124,156,245,.08); transform: translateY(-1px) }
+  footer{ margin-top:10px; background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02)); border-top:1px solid var(--card-border); padding:12px 18px; font-size:12px; color:var(--muted); text-align:center }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(2px)} to{opacity:1; transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <span>Synapse · Clima & Sentimentos</span>
+    </div>
+    <span id="status" class="pill">IA: conectado</span>
+  </div>
+</header>
+
+<section class="hero" id="hero">
+  <div class="hero-grid">
+    <div>
+      <h1 class="h-title">Entenda o clima da empresa,<br/>com empatia e privacidade.</h1>
+      <p class="h-sub">Um assistente conversacional que capta sentimentos, fatores de motivação, pontos fortes e oportunidades de melhoria — e gera um resumo acionável.</p>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:16px 0 10px;">
+        <button id="startChat" class="btn">Iniciar conversa</button>
+        <span class="pill">Dark · Glass · Animado</span>
+      </div>
+      <div class="feature"><span class="badge">1</span><div><b>Começa com identificação</b><br/><span class="muted">Coleta nome e e-mail (ou usa o que já veio na URL).</span></div></div>
+      <div class="feature"><span class="badge">2</span><div><b>Perguntas naturais</b><br/><span class="muted">Sobre sentimento, apoio, carga e segurança psicológica.</span></div></div>
+      <div class="feature"><span class="badge">3</span><div><b>Resumo automático</b><br/><span class="muted">Temas, sentimento e risco de turnover ao final.</span></div></div>
+    </div>
+    <div class="preview">
+      <div class="preview-minichat">
+        <div class="mini-bubble">Oi! Eu sou o Synapse. Posso começar pegando seu nome e e-mail?</div>
+        <div class="mini-bubble mini-right">Sou a Ana — ana@empresa.com</div>
+        <div class="mini-bubble">Obrigado, Ana! Na última semana, como você tem se sentido no trabalho?</div>
+        <div class="mini-bubble mini-right">No geral bem, mas com muita demanda.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main id="app" aria-hidden="true">
+  <section class="card" id="chatCard">
+    <div id="chat" class="chat"></div>
+    <div class="composer">
+      <input id="input" placeholder="Digite sua mensagem e pressione Enter" />
+      <button id="send" class="btn">Enviar</button>
+    </div>
+  </section>
+
+  <aside class="card" id="sideCard">
+    <div style="padding:12px 14px 8px;">
+      <h2 style="margin-top:14px;">Insights</h2>
+      <div id="insights" class="box">Ao encerrar, gero resumo/temas/sentimento/risco aqui.</div>
+
+      <h2 style="margin-top:14px;">Ações</h2>
+      <div class="actions">
+        <button class="btn-outline" id="btn-json">Baixar JSON</button>
+        <button class="btn-outline" id="btn-csv">Baixar CSV</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  Feito com 💙 — Tema dark + glassmorphism. Personalize as cores como quiser!
+</footer>
+
+<script>
+/* ===== COLE A URL DO SEU APPS SCRIPT (Web App /exec) ===== */
+const IA_URL = "https://script.google.com/macros/s/AKfycbyTa5phV1Ow4zhLlbmSJ-Tgpd-_ToeHQBIBYYQ8YgbGtT2cW5TmSbYxgeMiEK4U1Mwr/exec";
+
+/* ===== util ===== */
+const $ = s => document.querySelector(s);
+const chatEl = $("#chat"), inputEl = $("#input"), sendEl = $("#send");
+const hero = $("#hero"), app = $("#app"), chatCard = $("#chatCard"), sideCard = $("#sideCard"), startChatBtn = $("#startChat");
+
+startChatBtn.addEventListener("click", ()=>{
+  app.setAttribute("aria-hidden","false");
+  chatCard.classList.add("show");
+  sideCard.classList.add("show");
+  hero.style.display = "none";
+});
+
+function push(role, text){
+  const r=document.createElement("div"); r.className="row "+role;
+  const b=document.createElement("div"); b.className="bubble"; b.textContent=text;
+  r.appendChild(b); chatEl.appendChild(r);
+  chatEl.scrollTo({top:chatEl.scrollHeight,behavior:"smooth"});
+}
+function params(){ const p=new URLSearchParams(location.search); const k={}; ["nome","email"].forEach(kv=>{const v=p.get(kv); if(v)k[kv]=v}); return k; }
+function download(name, text){ const a=document.createElement("a"); a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(text); a.download=name; a.style.display="none"; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+function toCSVRow(arr){ return arr.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(','); }
+
+/* Normaliza quando a IA manda ```json ...``` */
+function normalizeReply(replyText){
+  if (!replyText) return replyText;
+  try {
+    const objMatch = replyText.match(/\{[\s\S]*\}/);
+    if (objMatch) {
+      const maybe = JSON.parse(objMatch[0]);
+      if (maybe && typeof maybe.reply === 'string') return maybe.reply.trim();
+    }
+  } catch {}
+  const unfenced = replyText.replace(/```(?:json)?\s*([\s\S]*?)```/gi, '$1').trim();
+  try {
+    const j = JSON.parse(unfenced);
+    if (j && typeof j.reply === 'string') return j.reply.trim();
+  } catch {}
+  return unfenced;
+}
+
+/* ===== estado ===== */
+const known = params(); // pode vir da URL
+$("#status").textContent = IA_URL.includes("SEU_DEPLOY_AQUI") ? "IA: configurar URL do Apps Script" : "IA: conectado";
+
+let messages = [];
+let askedIds = [];
+let answers = {};
+let done = false;
+let lastAskedId = null;
+let insights = null;
+let busy = false;
+
+/* ===== chamadas IA ===== */
+async function iaChatTurn() {
+  const body = { type: "chat", payload: { messages, known, askedIds, answers } };
+  const r = await fetch(IA_URL, { method:'POST', body: JSON.stringify(body) });
+  const text = await r.text();
+  let json;
+  try { json = JSON.parse(text); }
+  catch { throw new Error(`Resposta não-JSON (HTTP ${r.status}): ${text.slice(0,200)}...`); }
+  if (json?.ok === false && json?.error) { throw new Error(`${json.error.code || 'ERR'}: ${json.error.message}`); }
+  return json;
+}
+async function iaInsights() {
+  const r = await fetch(IA_URL, { method:'POST', body: JSON.stringify({ type:'insights', payload:{ answers, known } }) });
+  const text = await r.text();
+  let json;
+  try { json = JSON.parse(text); }
+  catch { throw new Error(`Resposta não-JSON (HTTP ${r.status}): ${text.slice(0,200)}...`); }
+  if (json?.ok === false && json?.error) { throw new Error(`${json.error.code || 'ERR'}: ${json.error.message}`); }
+  return json;
+}
+
+/* ===== fluxo ===== */
+function seedGreeting(){
+  const hi = `Oi${known.nome? (", "+known.nome): ""}! Eu sou o Synapse. Vou fazer poucas perguntas para entender o CLIMA da empresa. Podemos começar com seu nome e e-mail?`;
+  messages.push({role:'assistant', content:hi});
+  push('bot', hi);
+}
+
+async function nextBotTurn(){
+  if (busy || done) return;
+  busy = true; inputEl.disabled = true; sendEl.disabled = true;
+  try{
+    const out = await iaChatTurn();
+
+    if (out?.asked_id) {
+      if (!askedIds.includes(out.asked_id)) {
+        askedIds.push(out.asked_id);
+        lastAskedId = out.asked_id;
+      } else {
+        const order = ['p0_name','p0_email','q1','q2','q3','q4','q5','q6','q7','q8'];
+        const next = order.find(id => !askedIds.includes(id));
+        if (next) { askedIds.push(next); lastAskedId = next; }
+      }
+    }
+
+    const reply = normalizeReply(out?.reply || "Certo, pode me contar um pouco mais?");
+    const lastMsg = messages[messages.length-1];
+    if (!(lastMsg && lastMsg.role==='assistant' && (lastMsg.content||'').trim()===(reply||'').trim())) {
+      messages.push({role:'assistant', content: reply});
+      push('bot', reply);
+    }
+
+    if (out?.done) {
+      done = true;
+      const ai = await iaInsights();
+      insights = ai;
+      $("#insights").textContent =
+        `Resumo:\n${ai.resumo}\n\nTemas: ${(ai.temas||[]).join(", ") || "—"}\n` +
+        `Sentimento: ${ai.sentimento}${ai.justificativa? " ("+ai.justificativa+")" : ""}\n` +
+        `Risco de turnover: ${ai.risco_turnover}`;
+      push('bot', "Obrigado! Fechamos aqui. Gereis um resumo com temas, sentimento e risco ao lado. Você pode baixar JSON/CSV.");
+    }
+  }catch(e){
+    push('bot', "Deu erro ao falar com a IA:\n" + String(e.message || e));
+    console.error(e);
+  } finally {
+    busy = false; if (!done) { inputEl.disabled = false; sendEl.disabled = false; }
+  }
+}
+
+async function onSend(){
+  if (busy || done) return;
+  const txt = inputEl.value.trim(); if (!txt) return;
+  inputEl.value = "";
+  messages.push({role:'user', content: txt});
+  push('user', txt);
+
+  // salva a resposta do slot atual
+  if (lastAskedId) {
+    if (lastAskedId === 'p0_name') { known.nome = txt; $("#kv-nome").textContent = known.nome; }
+    else if (lastAskedId === 'p0_email') { known.email = txt; $("#kv-email").textContent = known.email; }
+    else { answers[lastAskedId] = txt; }
+  }
+  await nextBotTurn();
+}
+
+/* ===== downloads ===== */
+$("#btn-json").addEventListener("click", ()=> {
+  const payload = { timestamp:new Date().toISOString(), known, answers, messages, insights };
+  download(`synapse_clima_${Date.now()}.json`, JSON.stringify(payload, null, 2));
+});
+$("#btn-csv").addEventListener("click", ()=> {
+  const headers = ["timestamp","nome","email","q1","q2","q3","q4","q5","q6","q7","q8","temas","sentimento","risco_turnover"];
+  const row = [
+    new Date().toISOString(),
+    known.nome || "",
+    known.email || "",
+    answers.q1||"", answers.q2||"", answers.q3||"", answers.q4||"", answers.q5||"", answers.q6||"", answers.q7||"", answers.q8||"",
+    (insights?.temas||[]).join(";"), insights?.sentimento||"", insights?.risco_turnover||""
+  ];
+  download(`synapse_clima_${Date.now()}.csv`, [toCSVRow(headers), toCSVRow(row)].join("\n"));
+});
+
+/* eventos UI */
+$("#send").addEventListener("click", onSend);
+$("#input").addEventListener("keydown", e=>{ if(e.key==='Enter') onSend(); });
+
+/* init */
+seedGreeting();
+</script>
+</body>
+</html>
